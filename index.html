@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Kind PMS — Kind Pharmacy</title>
+  <meta name="description" content="Kind PMS — billing, inventory, purchasing, expiry and reporting for Kind Pharmacy." />
+  <meta name="theme-color" content="#0a2540" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <script>
+    // Troubleshooting aid: if a file is missing (wrong folder) or a script crashes,
+    // a red bar at the top says exactly which. Click it to dismiss. Safe to delete.
+    (function () {
+      var problems = [];
+      function show() {
+        var b = document.getElementById('kpProblems');
+        if (!b) {
+          b = document.createElement('div'); b.id = 'kpProblems';
+          b.setAttribute('style', 'position:fixed;z-index:99999;left:0;right:0;top:0;background:#7f1d1d;color:#fff;font:13px/1.5 system-ui,sans-serif;padding:10px 14px;white-space:pre-wrap;cursor:pointer');
+          b.title = 'Click to dismiss';
+          b.addEventListener('click', function () { b.remove(); });
+          (document.body || document.documentElement).appendChild(b);
+        }
+        b.textContent = 'Kind PMS problem (click to dismiss):\n' + problems.join('\n');
+      }
+      window.addEventListener('error', function (e) {
+        var t = e.target, msg;
+        if (t && t !== window && (t.src || t.href)) msg = 'File failed to load: ' + (t.getAttribute('src') || t.getAttribute('href'));
+        else msg = 'Script error: ' + e.message + ' (' + String(e.filename || '').split('/').slice(-2).join('/') + ':' + e.lineno + ')';
+        if (problems.indexOf(msg) === -1) problems.push(msg);
+        show();
+      }, true);
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/kind.css" />
+  <link rel="stylesheet" href="assets/pms/pms.css" />
+  <script src="assets/vendor/xlsx.full.min.js"></script>
+  <script src="assets/vendor/chart.umd.min.js"></script>
+</head>
+<body>
+  <div id="spriteHost" aria-hidden="true"></div>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><svg class="icon icon-lg"><use href="#i-pill"></use></svg></div>
+        <div class="brand-text">Kind <span>PMS</span></div>
+        <button class="sidebar-toggle" id="sidebarToggle" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <svg class="icon icon-sm"><use href="#i-chevron-left"></use></svg>
+        </button>
+      </div>
+      <nav class="nav" aria-label="Main">
+        <div class="nav-group">
+          <div class="nav-label">Overview</div>
+          <a class="nav-link" data-route="dashboard" href="#/dashboard"><svg class="icon"><use href="#i-grid"></use></svg><span>Dashboard</span></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Counter</div>
+          <a class="nav-link" data-route="billing" href="#/billing"><svg class="icon"><use href="#i-cart"></use></svg><span>Billing / POS</span></a>
+          <a class="nav-link" data-route="sales" href="#/sales"><svg class="icon"><use href="#i-receipt"></use></svg><span>Sales</span></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Stock</div>
+          <a class="nav-link" data-route="inventory" href="#/inventory"><svg class="icon"><use href="#i-package"></use></svg><span>Inventory</span></a>
+          <a class="nav-link" data-route="purchases" href="#/purchases"><svg class="icon"><use href="#i-truck"></use></svg><span>Purchasing</span></a>
+          <a class="nav-link" href="Kind_Pharmacy_Demand_Creator.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"></path></svg><span>Demand Creator</span></a>
+          <a class="nav-link" href="Expired_Medicines.html"><svg class="icon"><use href="#i-recycle"></use></svg><span>Expiry &amp; Returns</span></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Relations</div>
+          <a class="nav-link" data-route="customers" href="#/customers"><svg class="icon"><use href="#i-users"></use></svg><span>Customers</span></a>
+          <a class="nav-link" data-route="suppliers" href="#/suppliers"><svg class="icon"><use href="#i-building"></use></svg><span>Suppliers</span></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Insight</div>
+          <a class="nav-link" data-route="reports" href="#/reports"><svg class="icon"><use href="#i-chart"></use></svg><span>Reports</span></a>
+          <a class="nav-link" data-route="settings" href="#/settings"><svg class="icon"><use href="#i-settings"></use></svg><span>Settings</span></a>
+        </div>
+      </nav>
+      <div class="sidebar-foot">
+        <strong id="sideStoreName">Kind Pharmacy</strong>
+        <span>Kind PMS · local-first</span>
+      </div>
+    </aside>
+
+    <div class="scrim" id="scrim"></div>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" id="menuBtn" aria-label="Open navigation" aria-expanded="false">
+            <svg class="icon"><use href="#i-menu"></use></svg>
+          </button>
+          <div>
+            <h1 id="pageTitle">Dashboard</h1>
+            <div class="sub" id="pageSub">Live overview of the pharmacy</div>
+          </div>
+        </div>
+        <button class="global-search" id="globalSearchBtn" type="button" aria-label="Search medicines and pages">
+          <svg class="icon icon-sm"><use href="#i-search"></use></svg>
+          <span>Search medicines, pages…</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+        <div class="topbar-right">
+          <span class="sync-chip" id="syncChip">Local-first</span>
+          <span class="clock" id="clock">—</span>
+          <button class="btn btn-primary" id="newSaleBtn"><svg class="icon"><use href="#i-plus"></use></svg> New sale</button>
+        </div>
+      </header>
+
+      <main class="page" id="view" aria-live="polite"></main>
+    </div>
+  </div>
+
+  <div class="palette" id="palette" hidden>
+    <div class="palette-panel" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="palette-input-row">
+        <svg class="icon"><use href="#i-search"></use></svg>
+        <input class="palette-input" id="paletteInput" type="text" placeholder="Search medicines, pages or actions…" autocomplete="off" />
+        <button class="modal-close" data-close aria-label="Close"><svg class="icon"><use href="#i-x"></use></svg></button>
+      </div>
+      <div class="palette-results" id="paletteResults"></div>
+      <div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>
+    </div>
+  </div>
+
+  <script src="assets/kp-core.js"></script>
+  <script src="assets/kp-store.js"></script>
+  <script src="assets/kp-ui.js"></script>
+  <script>
+    // Same Apps Script deployment as the rest of the suite.
+    window.KP_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyhG3eRqjlxK7N-JHfAxDKM0z1OMnSPcyYJMz22ydVEF8RiTFA7PKqFaJYgcchPqagbFw/exec';
+  </script>
+  <script src="assets/pms/data.js"></script>
+  <script src="assets/pms/cloud.js"></script>
+  <script src="assets/pms/commerce.js"></script>
+  <script src="assets/pms/importer.js"></script>
+  <script src="assets/pms/shell.js"></script>
+  <script src="assets/pms/modules/dashboard.js"></script>
+  <script src="assets/pms/modules/billing.js"></script>
+  <script src="assets/pms/modules/sales.js"></script>
+  <script src="assets/pms/modules/inventory.js"></script>
+  <script src="assets/pms/modules/purchases.js"></script>
+  <script src="assets/pms/modules/parties.js"></script>
+  <script src="assets/pms/modules/reports.js"></script>
+  <script src="assets/pms/modules/settings.js"></script>
+  <script src="assets/pms/app.js"></script>
+</body>
+</html>

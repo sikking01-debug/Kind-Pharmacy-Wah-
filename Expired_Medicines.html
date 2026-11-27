@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Expired Medicines &amp; Returns — Kind Pharmacy</title>
+  <meta name="description" content="Track expired and near-expiry stock, plan company returns, import supplier lists and export reports." />
+  <meta name="theme-color" content="#0a2540" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="stylesheet" href="assets/kind.css" />
+  <script src="assets/vendor/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div id="spriteHost" aria-hidden="true"></div>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><svg class="icon icon-lg"><use href="#i-pill"></use></svg></div>
+        <div class="brand-text">Kind <span>PMS</span></div>
+        <button class="sidebar-toggle" id="sidebarToggle" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <svg class="icon icon-sm"><use href="#i-chevron-left"></use></svg>
+        </button>
+      </div>
+      <nav class="nav" aria-label="Main">
+        <div class="nav-group">
+          <div class="nav-label">Overview</div>
+          <a class="nav-link" href="index.html#/dashboard"><svg class="icon"><use href="#i-grid"></use></svg><span>Dashboard</span></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Counter</div>
+          <a class="nav-link" href="index.html#/billing"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"></circle><circle cx="18" cy="20" r="1.5"></circle><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"></path></svg><span>Billing / POS</span></a>
+          <a class="nav-link" href="index.html#/sales"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"></path><path d="M9 8h6M9 12h6"></path></svg><span>Sales</span></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Stock</div>
+          <a class="nav-link" href="index.html#/inventory"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"></path><path d="M3.3 7.5L12 12.5l8.7-5M12 22V12.5"></path></svg><span>Inventory</span></a>
+          <a class="nav-link" href="index.html#/purchases"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="14" height="10" rx="1"></rect><path d="M15 10h4l3 3v3h-7z"></path><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg><span>Purchasing</span></a>
+          <a class="nav-link" href="Kind_Pharmacy_Demand_Creator.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"></path></svg><span>Demand Creator</span></a>
+          <a class="nav-link active" href="Expired_Medicines.html" aria-current="page"><svg class="icon"><use href="#i-recycle"></use></svg><span>Expiry &amp; Returns</span></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Relations</div>
+          <a class="nav-link" href="index.html#/customers"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"></path></svg><span>Customers</span></a>
+          <a class="nav-link" href="index.html#/suppliers"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="1"></rect><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"></path></svg><span>Suppliers</span></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Insight</div>
+          <a class="nav-link" href="index.html#/reports"><svg class="icon"><use href="#i-chart"></use></svg><span>Reports</span></a>
+          <a class="nav-link" href="index.html#/settings"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span>Settings</span></a>
+        </div>
+      </nav>
+      <div class="sidebar-foot" id="sidebarClock">Kind Pharmacy Suite</div>
+    </aside>
+
+    <div class="scrim" id="scrim"></div>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" id="menuBtn" aria-label="Open navigation" aria-expanded="false">
+            <svg class="icon"><use href="#i-menu"></use></svg>
+          </button>
+          <div>
+            <h1>Expired &amp; Returns</h1>
+            <div class="sub">Expired stock, company return planning and audit trail</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="clock" id="liveClock">—</span>
+          <button class="btn btn-icon btn-outline" id="refreshBtn" title="Reload data" aria-label="Reload data">
+            <svg class="icon"><use href="#i-refresh"></use></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="page">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow"><svg class="icon icon-sm"><use href="#i-recycle"></use></svg> Expiry control</div>
+            <h2>Expired medicines &amp; return planning</h2>
+            <p class="lede" id="pageLede">Every batch on hand, its expiry window and what can go back to the company — built from your existing stock trackers.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-outline" id="importBtn"><svg class="icon"><use href="#i-upload"></use></svg> Import</button>
+            <button class="btn btn-outline" id="exportBtn"><svg class="icon"><use href="#i-download"></use></svg> Export</button>
+            <button class="btn btn-outline" id="printBtn"><svg class="icon"><use href="#i-printer"></use></svg> Print</button>
+            <button class="btn btn-dark" id="settingsBtn"><svg class="icon"><use href="#i-sliders"></use></svg> Settings</button>
+          </div>
+        </div>
+
+        <div class="kpis" id="kpiGrid" aria-live="polite"></div>
+
+        <div class="tabs" role="tablist" aria-label="Expiry views">
+          <button class="tab" role="tab" id="tab-expired" data-tab="expired" aria-selected="true" aria-controls="panel-expired">
+            <svg class="icon icon-sm"><use href="#i-alert"></use></svg> Expired stock <span class="count" id="tabCountExpired">0</span>
+          </button>
+          <button class="tab" role="tab" id="tab-forecast" data-tab="forecast" aria-selected="false" aria-controls="panel-forecast">
+            <svg class="icon icon-sm"><use href="#i-calendar"></use></svg> Forecast &amp; returns <span class="count" id="tabCountForecast">0</span>
+          </button>
+          <button class="tab" role="tab" id="tab-companies" data-tab="companies" aria-selected="false" aria-controls="panel-companies">
+            <svg class="icon icon-sm"><use href="#i-building"></use></svg> Companies <span class="count" id="tabCountCompanies">0</span>
+          </button>
+          <button class="tab" role="tab" id="tab-returns" data-tab="returns" aria-selected="false" aria-controls="panel-returns">
+            <svg class="icon icon-sm"><use href="#i-undo"></use></svg> Returns register <span class="count" id="tabCountReturns">0</span>
+          </button>
+        </div>
+
+        <!-- ============================ EXPIRED ============================ -->
+        <section id="panel-expired" role="tabpanel" aria-labelledby="tab-expired">
+          <div class="toolbar">
+            <div class="toolbar-row">
+              <div class="field grow">
+                <label for="searchInput">Search</label>
+                <div class="search-wrap" id="searchWrap">
+                  <svg class="icon"><use href="#i-search"></use></svg>
+                  <input class="input" id="searchInput" type="search" autocomplete="off" placeholder="Medicine, brand, company, supplier or batch…" />
+                  <button class="clear" id="clearSearch" aria-label="Clear search"><svg class="icon icon-sm"><use href="#i-x"></use></svg></button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="statusFilter">Status</label>
+                <select class="select" id="statusFilter">
+                  <option value="all">All statuses</option>
+                  <option value="expired">Expired</option>
+                  <option value="expiring">Expiring soon</option>
+                  <option value="upcoming">Upcoming expiry</option>
+                  <option value="safe">Healthy (long term)</option>
+                  <option value="missing">Missing expiry date</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="companyFilter">Company</label>
+                <select class="select" id="companyFilter"><option value="">All companies</option></select>
+              </div>
+              <div class="field">
+                <label for="supplierFilter">Supplier</label>
+                <select class="select" id="supplierFilter"><option value="">All suppliers</option></select>
+              </div>
+              <div class="field">
+                <label for="monthFilter">Expiry month</label>
+                <select class="select" id="monthFilter"><option value="">All months</option></select>
+              </div>
+              <button class="btn btn-outline" id="moreFiltersBtn" aria-expanded="false">
+                <svg class="icon"><use href="#i-filter"></use></svg> More
+              </button>
+            </div>
+            <div class="toolbar-row filters-extra" id="moreFilters">
+              <div class="field">
+                <label for="fromFilter">Expiry from</label>
+                <input class="input" id="fromFilter" type="date" />
+              </div>
+              <div class="field">
+                <label for="toFilter">Expiry to</label>
+                <input class="input" id="toFilter" type="date" />
+              </div>
+              <div class="field">
+                <label for="batchFilter">Batch contains</label>
+                <input class="input" id="batchFilter" type="text" placeholder="e.g. F330" />
+              </div>
+              <div class="field">
+                <label for="sourceFilter">Data source</label>
+                <select class="select" id="sourceFilter">
+                  <option value="all">All trackers (de-duplicated)</option>
+                  <option value="newStock">New Stock tracker</option>
+                  <option value="expiry">Expiry tracker</option>
+                </select>
+              </div>
+              <label class="check" style="margin-bottom:9px"><input type="checkbox" id="onlyReturnable" /> Returnable now only</label>
+              <label class="check" style="margin-bottom:9px"><input type="checkbox" id="includeZero" /> Include zero stock</label>
+              <button class="btn btn-ghost" id="clearFiltersBtn"><svg class="icon"><use href="#i-x"></use></svg> Clear all</button>
+            </div>
+          </div>
+
+          <div class="row" style="margin-bottom:10px">
+            <div class="muted" id="resultLine" style="font-size:12.5px">Loading stock…</div>
+            <div class="right"></div>
+            <div class="pager" style="border:0;padding:0" id="pageSizeWrap">
+              <label class="muted" for="pageSize" style="font-size:12px">Rows</label>
+              <select class="select" id="pageSize" style="width:auto;min-height:32px;padding:4px 28px 4px 8px;font-size:12.5px">
+                <option>25</option><option selected>50</option><option>100</option><option>200</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="callout callout-info" id="bulkBar" style="display:none;margin-bottom:10px;align-items:center">
+            <svg class="icon"><use href="#i-check-circle"></use></svg>
+            <span id="bulkText" style="font-weight:650"></span>
+            <span class="right"></span>
+            <button class="btn btn-sm btn-primary" id="bulkReturnBtn">Record return</button>
+            <button class="btn btn-sm btn-outline" id="bulkExportBtn">Export selection</button>
+            <button class="btn btn-sm btn-ghost" id="bulkClearBtn">Clear</button>
+          </div>
+
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="grid" id="expiredTable">
+                <thead>
+                  <tr>
+                    <th style="width:34px"><input type="checkbox" class="row-check" id="selectAll" aria-label="Select all rows on this page" /></th>
+                    <th class="sortable" data-sort="name">Medicine <span class="sort-ind">↕</span></th>
+                    <th class="sortable" data-sort="company">Company / supplier <span class="sort-ind">↕</span></th>
+                    <th class="sortable" data-sort="batch">Batch <span class="sort-ind">↕</span></th>
+                    <th class="sortable" data-sort="expiry">Expiry <span class="sort-ind">↕</span></th>
+                    <th class="num sortable" data-sort="quantity">Qty <span class="sort-ind">↕</span></th>
+                    <th class="num sortable" data-sort="value">Purchase value <span class="sort-ind">↕</span></th>
+                    <th>Returnable</th>
+                    <th>Status</th>
+                    <th style="width:150px"><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody id="expiredBody"></tbody>
+              </table>
+            </div>
+            <div class="pager" id="expiredPager"></div>
+          </div>
+        </section>
+
+        <!-- ============================ FORECAST ============================ -->
+        <section id="panel-forecast" role="tabpanel" aria-labelledby="tab-forecast" hidden>
+          <div class="toolbar">
+            <div class="toolbar-row">
+              <div class="field" style="flex:0 0 auto">
+                <label>Advance warning</label>
+                <div class="seg" id="warnSeg" role="group" aria-label="Advance warning period">
+                  <button type="button" data-days="30">1 month</button>
+                  <button type="button" data-days="90" aria-pressed="true">3 months</button>
+                  <button type="button" data-days="180">6 months</button>
+                  <button type="button" data-days="custom">Custom</button>
+                </div>
+              </div>
+              <div class="field" id="customWarnField" style="display:none;max-width:140px">
+                <label for="customWarn">Warning (days)</label>
+                <input class="input" id="customWarn" type="number" min="1" max="730" step="1" />
+              </div>
+              <div class="field" style="max-width:160px">
+                <label for="horizonSelect">Forecast horizon</label>
+                <select class="select" id="horizonSelect">
+                  <option value="90">3 months</option>
+                  <option value="180">6 months</option>
+                  <option value="365" selected>12 months</option>
+                  <option value="730">24 months</option>
+                </select>
+              </div>
+              <div class="field" style="max-width:190px">
+                <label for="forecastMonth">Expiry month</label>
+                <select class="select" id="forecastMonth"><option value="">Any month in horizon</option></select>
+              </div>
+              <div class="field" style="max-width:170px">
+                <label for="forecastFrom">Custom range from</label>
+                <input class="input" id="forecastFrom" type="date" />
+              </div>
+              <div class="field" style="max-width:170px">
+                <label for="forecastTo">to</label>
+                <input class="input" id="forecastTo" type="date" />
+              </div>
+            </div>
+            <div class="row" style="gap:8px">
+              <button class="btn btn-sm btn-outline" data-bucket="all" aria-pressed="true">All due</button>
+              <button class="btn btn-sm btn-outline" data-bucket="expired">Expired</button>
+              <button class="btn btn-sm btn-outline" data-bucket="expiring">Expiring soon</button>
+              <button class="btn btn-sm btn-outline" data-bucket="upcoming">Upcoming</button>
+              <label class="check" style="margin-left:8px"><input type="checkbox" id="forecastOnlyReturnable" /> Returnable only</label>
+              <button class="btn btn-sm btn-ghost" id="forecastClearBtn"><svg class="icon"><use href="#i-x"></use></svg> Reset</button>
+              <span class="right"></span>
+              <button class="btn btn-sm btn-outline" id="forecastExportBtn"><svg class="icon"><use href="#i-download"></use></svg> Export plan</button>
+              <button class="btn btn-sm btn-outline" id="forecastPrintBtn"><svg class="icon"><use href="#i-printer"></use></svg> Print plan</button>
+            </div>
+          </div>
+
+          <div class="split" style="margin-bottom:16px">
+            <div class="card">
+              <div class="card-head">
+                <div><h3>Monthly expiry exposure</h3><div class="hint" id="forecastChartHint">Stock value expiring each month</div></div>
+                <div class="legend"><span><i style="background:#dc2626"></i> Expired</span><span><i style="background:#f59e0b"></i> Inside warning window</span><span><i style="background:#0ea5e9"></i> Later</span></div>
+              </div>
+              <div class="card-pad"><div class="bar-chart" id="forecastChart"></div></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><div><h3>Return snapshot</h3><div class="hint">At current stock and policies</div></div></div>
+              <div class="card-pad"><div class="stat-list" id="forecastSummary"></div></div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-head">
+              <div><h3>Company return plan</h3><div class="hint">Batches inside their return window, grouped by manufacturer</div></div>
+              <div class="hint" id="planTotals"></div>
+            </div>
+            <div class="table-wrap">
+              <table class="grid" id="planTable">
+                <thead>
+                  <tr>
+                    <th>Company</th>
+                    <th class="num">Batches</th>
+                    <th class="num">Units</th>
+                    <th class="num">Returnable qty</th>
+                    <th class="num">Est. return value</th>
+                    <th class="num">Expired value</th>
+                    <th>Policy window</th>
+                    <th style="width:120px"></th>
+                  </tr>
+                </thead>
+                <tbody id="planBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <div class="card-head"><div><h3 id="forecastListTitle">Batches due</h3><div class="hint" id="forecastListHint"></div></div><div class="hint" id="forecastResultLine"></div></div>
+            <div class="table-wrap">
+              <table class="grid" id="forecastTable">
+                <thead>
+                  <tr>
+                    <th>Medicine</th>
+                    <th>Company / supplier</th>
+                    <th>Batch</th>
+                    <th>Expiry</th>
+                    <th class="num">Qty</th>
+                    <th class="num">Returnable</th>
+                    <th class="num">Est. value</th>
+                    <th>Window</th>
+                    <th style="width:80px"></th>
+                  </tr>
+                </thead>
+                <tbody id="forecastBody"></tbody>
+              </table>
+            </div>
+            <div class="pager" id="forecastPager"></div>
+          </div>
+        </section>
+
+        <!-- ============================ COMPANIES ============================ -->
+        <section id="panel-companies" role="tabpanel" aria-labelledby="tab-companies" hidden>
+          <div class="toolbar">
+            <div class="toolbar-row">
+              <div class="field grow">
+                <label for="companySearch">Search company or supplier</label>
+                <div class="search-wrap"><svg class="icon"><use href="#i-search"></use></svg><input class="input" id="companySearch" type="search" placeholder="Company name…" /></div>
+              </div>
+              <label class="check" style="margin-bottom:9px"><input type="checkbox" id="companiesReturnableOnly" /> Only companies with returnable stock</label>
+              <span class="right"></span>
+              <button class="btn btn-outline" id="companiesExportBtn"><svg class="icon"><use href="#i-file-spreadsheet"></use></svg> Company report (Excel)</button>
+            </div>
+          </div>
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="grid" id="companiesTable">
+                <thead>
+                  <tr>
+                    <th class="sortable" data-sort="company">Company <span class="sort-ind">↕</span></th>
+                    <th class="num">Batches</th>
+                    <th class="num">Units</th>
+                    <th class="num">Stock value</th>
+                    <th class="num">Expired</th>
+                    <th class="num">Expiring</th>
+                    <th class="num">Returnable value</th>
+                    <th>Policy</th>
+                    <th style="width:150px"></th>
+                  </tr>
+                </thead>
+                <tbody id="companiesBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================ RETURNS ============================ -->
+        <section id="panel-returns" role="tabpanel" aria-labelledby="tab-returns" hidden>
+          <div class="kpis" id="returnsKpis" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
+          <div class="toolbar">
+            <div class="toolbar-row">
+              <div class="field grow">
+                <label for="returnsSearch">Search</label>
+                <div class="search-wrap"><svg class="icon"><use href="#i-search"></use></svg><input class="input" id="returnsSearch" type="search" placeholder="Medicine, batch, company or reference…" /></div>
+              </div>
+              <div class="field">
+                <label for="returnsKind">Type</label>
+                <select class="select" id="returnsKind"><option value="">All types</option><option value="return">Company returns</option><option value="writeoff">Write-offs</option></select>
+              </div>
+              <div class="field">
+                <label for="returnsStatus">Status</label>
+                <select class="select" id="returnsStatus">
+                  <option value="">All statuses</option>
+                  <option value="pending">Pending</option>
+                  <option value="sent">Sent to company</option>
+                  <option value="accepted">Accepted</option>
+                  <option value="credited">Credited</option>
+                  <option value="rejected">Rejected</option>
+                  <option value="written-off">Written off</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="returnsCompany">Company</label>
+                <select class="select" id="returnsCompany"><option value="">All companies</option></select>
+              </div>
+              <div class="field" style="max-width:180px">
+                <label for="returnsFrom">From</label>
+                <input class="input" id="returnsFrom" type="date" />
+              </div>
+              <div class="field" style="max-width:180px">
+                <label for="returnsTo">To</label>
+                <input class="input" id="returnsTo" type="date" />
+              </div>
+              <button class="btn btn-outline" id="returnsExportBtn"><svg class="icon"><use href="#i-download"></use></svg> Export</button>
+              <button class="btn btn-outline" id="returnsPrintBtn"><svg class="icon"><use href="#i-printer"></use></svg> Print</button>
+            </div>
+          </div>
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="grid" id="returnsTable">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Company</th>
+                    <th>Medicine</th>
+                    <th>Batch</th>
+                    <th>Expiry</th>
+                    <th class="num">Qty</th>
+                    <th class="num">Value</th>
+                    <th>Status</th>
+                    <th>Reference</th>
+                    <th style="width:70px"></th>
+                  </tr>
+                </thead>
+                <tbody id="returnsBody"></tbody>
+              </table>
+            </div>
+            <div class="pager" id="returnsPager"></div>
+          </div>
+        </section>
+
+        <footer class="muted" style="margin-top:26px;font-size:11.5px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <span>Kind Pharmacy Suite · Expired medicines &amp; returns</span>
+          <span id="dataStamp">—</span>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============================ IMPORT MODAL ============================ -->
+  <div class="modal" id="importModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel xl">
+      <div class="modal-head">
+        <div><h3>Import medicines</h3><div class="sub">Excel (.xlsx/.xls), CSV or JSON — validated before anything is saved</div></div>
+        <button class="modal-close" data-close aria-label="Close"><svg class="icon"><use href="#i-x"></use></svg></button>
+      </div>
+      <div class="modal-body">
+        <div id="importDrop" class="card card-pad" style="border-style:dashed;text-align:center;padding:34px 18px;cursor:pointer">
+          <div style="display:flex;justify-content:center;margin-bottom:8px;color:var(--sky-dark)"><svg class="icon" style="width:30px;height:30px"><use href="#i-upload"></use></svg></div>
+          <div style="font-weight:750;color:var(--navy)">Drop a file here or click to browse</div>
+          <div class="muted" style="font-size:12.5px;margin-top:3px">Excel .xlsx / .xls · CSV .csv · JSON .json — up to 20 MB</div>
+          <input type="file" id="importFile" accept=".xlsx,.xls,.csv,.json" hidden />
+        </div>
+        <div id="importPreview" class="hidden">
+          <div class="row" style="margin:14px 0 10px">
+            <div class="badge badge-info" id="importFileBadge"></div>
+            <button class="btn btn-sm btn-ghost" id="importChangeFile">Choose another file</button>
+          </div>
+          <div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px" id="importStats"></div>
+          <div id="importIssues"></div>
+          <div class="table-wrap" style="max-height:300px;border:1px solid var(--gray-200);border-radius:10px">
+            <table class="grid"><thead><tr>
+              <th>#</th><th>Medicine</th><th>Company</th><th>Supplier</th><th>Batch</th><th>Expiry</th><th class="num">Qty</th><th class="num">Price</th><th>Result</th>
+            </tr></thead><tbody id="importPreviewBody"></tbody></table>
+          </div>
+          <div class="toolbar-row" style="margin-top:14px">
+            <div class="field">
+              <label for="importTarget">Save into</label>
+              <select class="select" id="importTarget">
+                <option value="newStock">New Stock tracker (recommended)</option>
+                <option value="expiry">Expiry tracker</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="importMode">Existing records</label>
+              <select class="select" id="importMode">
+                <option value="skip">Skip duplicates (add new only)</option>
+                <option value="update">Update matching records</option>
+              </select>
+            </div>
+            <div class="field grow">
+              <label>Duplicate key</label>
+              <div class="muted" style="font-size:12px;padding-top:9px">Medicine + batch + expiry. Re-importing the same file never doubles stock; matching batches in the other tracker are kept in sync.</div>
+            </div>
+          </div>
+        </div>
+        <div id="importEmptyNote" class="callout callout-info" style="margin-top:12px">
+          <svg class="icon"><use href="#i-info"></use></svg>
+          <div>Column names are detected automatically — “Item Name”, “Medicine”, “Product”; “Company”, “Manufacturer”; “Supplier”, “Distributor”; “Batch”, “Lot”; “Qty”, “Stock”; “Rate”, “Purchase price”; “Expiry”, “Exp date”.</div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span class="spacer muted" id="importHint"></span>
+        <button class="btn btn-outline" data-close>Cancel</button>
+        <button class="btn btn-primary" id="importConfirm" disabled><svg class="icon"><use href="#i-check"></use></svg> Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================ EXPORT MODAL ============================ -->
+  <div class="modal" id="exportModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel wide">
+      <div class="modal-head">
+        <div><h3>Export or print</h3><div class="sub">Company-ready files from the current selection</div></div>
+        <button class="modal-close" data-close aria-label="Close"><svg class="icon"><use href="#i-x"></use></svg></button>
+      </div>
+      <div class="modal-body">
+        <label class="label">Format</label>
+        <div class="row" style="gap:8px;margin:6px 0 16px" id="formatPicker">
+          <button class="btn btn-outline" data-format="xlsx"><svg class="icon"><use href="#i-file-spreadsheet"></use></svg> Excel</button>
+          <button class="btn btn-outline" data-format="csv"><svg class="icon"><use href="#i-list"></use></svg> CSV</button>
+          <button class="btn btn-outline" data-format="pdf"><svg class="icon"><use href="#i-file-text"></use></svg> PDF</button>
+          <button class="btn btn-outline" data-format="jpeg"><svg class="icon"><use href="#i-image"></use></svg> JPEG</button>
+          <button class="btn btn-outline" data-format="print"><svg class="icon"><use href="#i-printer"></use></svg> Print</button>
+        </div>
+        <div class="field" style="margin-bottom:14px">
+          <label class="label">Rows</label>
+          <div class="row" style="gap:16px;margin-top:5px">
+            <label class="check"><input type="radio" name="exportScope" value="filtered" checked /> Current filtered list <span class="muted" id="exportFilteredCount"></span></label>
+            <label class="check"><input type="radio" name="exportScope" value="all" /> All records <span class="muted" id="exportAllCount"></span></label>
+            <label class="check" id="exportSelectionWrap"><input type="radio" name="exportScope" value="selected" /> Selection <span class="muted" id="exportSelectedCount"></span></label>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:14px">
+          <label class="check"><input type="checkbox" id="exportByCompany" /> One section / sheet per company <span class="muted">— for sending each company its own return list</span></label>
+        </div>
+        <div class="field" style="margin-bottom:14px" id="exportBySupplierField">
+          <label class="check"><input type="checkbox" id="exportBySupplier" /> <strong>Separate file for each supplier</strong> <span class="muted">— so each supplier only receives their own expiry list</span></label>
+          <div id="supplierSplitBox" hidden style="margin-top:10px;padding:12px;border:1px solid var(--border,#e2e8f0);border-radius:10px;background:var(--surface-2)">
+            <div class="row" style="justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px">
+              <strong id="supplierSplitSummary" style="font-size:13px"></strong>
+              <span><button type="button" class="btn btn-sm btn-ghost" id="supplierPickAll">All</button> <button type="button" class="btn btn-sm btn-ghost" id="supplierPickNone">None</button></span>
+            </div>
+            <div id="supplierPick" style="max-height:190px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 14px"></div>
+            <label class="check" id="exportZipWrap" style="margin-top:10px"><input type="checkbox" id="exportZip" checked /> Put the files in one ZIP <span class="muted">— untick to download them one by one</span></label>
+          </div>
+        </div>
+        <div class="callout callout-info" id="exportNote">
+          <svg class="icon"><use href="#i-info"></use></svg>
+          <div>Excel keeps every column, adds filters and column widths. PDF and JPEG produce A4-landscape pages (JPEG is zipped when longer than one page). Print uses the same layout on paper. With <em>Separate file for each supplier</em>, every supplier gets their own PDF / JPEG / Excel / CSV (or their own page when printing).</div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span class="spacer" id="exportPreviewCount"></span>
+        <button class="btn btn-outline" data-close>Cancel</button>
+        <button class="btn btn-primary" id="exportConfirm"><svg class="icon"><use href="#i-download"></use></svg> Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================ RETURN MODAL ============================ -->
+  <div class="modal" id="returnModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div><h3 id="returnTitle">Record company return</h3><div class="sub" id="returnSubtitle">—</div></div>
+        <button class="modal-close" data-close aria-label="Close"><svg class="icon"><use href="#i-x"></use></svg></button>
+      </div>
+      <div class="modal-body">
+        <div id="returnSummary" class="card card-pad" style="background:var(--surface-2);margin-bottom:14px"></div>
+        <div class="toolbar-row">
+          <div class="field">
+            <label for="returnQty">Quantity to return *</label>
+            <input class="input" id="returnQty" type="number" min="0.01" step="1" />
+            <div class="muted" id="returnQtyHint" style="font-size:11.5px"></div>
+          </div>
+          <div class="field">
+            <label for="returnDate">Return date</label>
+            <input class="input" id="returnDate" type="date" />
+          </div>
+          <div class="field">
+            <label for="returnStatus">Status</label>
+            <select class="select" id="returnStatus">
+              <option value="pending">Pending pickup</option>
+              <option value="sent">Sent to company</option>
+              <option value="accepted">Accepted</option>
+              <option value="credited">Credited</option>
+            </select>
+          </div>
+        </div>
+        <div class="toolbar-row" style="margin-top:10px">
+          <div class="field grow">
+            <label for="returnRef">Reference / claim no.</label>
+            <input class="input" id="returnRef" type="text" placeholder="Optional — invoice, claim or courier ref" />
+          </div>
+          <div class="field grow">
+            <label for="returnNote">Note</label>
+            <input class="input" id="returnNote" type="text" placeholder="Optional" />
+          </div>
+        </div>
+        <label class="check" style="margin-top:14px"><input type="checkbox" id="returnDeduct" checked /> Deduct this quantity from stock and log the movement</label>
+        <div id="returnWarning" class="callout callout-warning hidden" style="margin-top:12px"><svg class="icon"><use href="#i-alert"></use></svg><div></div></div>
+      </div>
+      <div class="modal-foot">
+        <span class="spacer" id="returnValuePreview"></span>
+        <button class="btn btn-outline" data-close>Cancel</button>
+        <button class="btn btn-primary" id="returnSave"><svg class="icon"><use href="#i-check"></use></svg> Record return</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================ WRITE-OFF MODAL ============================ -->
+  <div class="modal" id="writeoffModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div><h3>Write off stock</h3><div class="sub" id="writeoffSubtitle">—</div></div>
+        <button class="modal-close" data-close aria-label="Close"><svg class="icon"><use href="#i-x"></use></svg></button>
+      </div>
+      <div class="modal-body">
+        <div id="writeoffSummary" class="card card-pad" style="background:var(--surface-2);margin-bottom:14px"></div>
+        <div class="toolbar-row">
+          <div class="field">
+            <label for="writeoffQty">Quantity *</label>
+            <input class="input" id="writeoffQty" type="number" min="0.01" step="1" />
+          </div>
+          <div class="field">
+            <label for="writeoffDate">Date</label>
+            <input class="input" id="writeoffDate" type="date" />
+          </div>
+          <div class="field">
+            <label for="writeoffReason">Reason</label>
+            <select class="select" id="writeoffReason">
+              <option>Expired — not returnable</option>
+              <option>Damaged / broken</option>
+              <option>Recall</option>
+              <option>Lost / unaccounted</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" style="margin-top:10px">
+          <label for="writeoffNote">Note</label>
+          <input class="input" id="writeoffNote" type="text" placeholder="Optional" />
+        </div>
+        <label class="check" style="margin-top:14px"><input type="checkbox" id="writeoffDeduct" checked /> Deduct from stock and log the movement</label>
+        <div class="callout callout-danger" style="margin-top:12px"><svg class="icon"><use href="#i-alert"></use></svg><div>Write-offs permanently reduce stock. The record stays in the returns register for audit.</div></div>
+      </div>
+      <div class="modal-foot">
+        <span class="spacer" id="writeoffValuePreview"></span>
+        <button class="btn btn-outline" data-close>Cancel</button>
+        <button class="btn btn-danger" id="writeoffSave">Write off</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================ DETAILS MODAL ============================ -->
+  <div class="modal" id="editModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel wide">
+      <div class="modal-head">
+        <div><h3 id="editTitle">Edit medicine</h3><div class="sub" id="editSubtitle">—</div></div>
+        <button class="modal-close" data-close aria-label="Close"><svg class="icon"><use href="#i-x"></use></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="toolbar-row">
+          <div class="field grow"><label for="editName">Medicine name *</label><input class="input" id="editName" type="text" autocomplete="off" /></div>
+          <div class="field"><label for="editBrand">Brand</label><input class="input" id="editBrand" type="text" autocomplete="off" /></div>
+        </div>
+        <div class="toolbar-row" style="margin-top:10px">
+          <div class="field grow"><label for="editCompany">Company / manufacturer</label><input class="input" id="editCompany" type="text" list="editCompanyList" autocomplete="off" /></div>
+          <div class="field grow"><label for="editSupplier">Supplier</label><input class="input" id="editSupplier" type="text" list="editSupplierList" autocomplete="off" /></div>
+        </div>
+        <div class="toolbar-row" style="margin-top:10px">
+          <div class="field"><label for="editBatch">Batch no.</label><input class="input" id="editBatch" type="text" autocomplete="off" /></div>
+          <div class="field"><label for="editExpiry">Expiry date</label><input class="input" id="editExpiry" type="date" /></div>
+          <div class="field"><label for="editQty">Quantity</label><input class="input" id="editQty" type="number" min="0" step="1" /></div>
+          <div class="field"><label for="editCost">Purchase price</label><input class="input" id="editCost" type="number" min="0" step="0.01" /></div>
+        </div>
+        <div class="toolbar-row" style="margin-top:10px">
+          <div class="field"><label for="editRetail">Retail price</label><input class="input" id="editRetail" type="number" min="0" step="0.01" /></div>
+          <div class="field"><label for="editPacking">Packing</label><input class="input" id="editPacking" type="text" autocomplete="off" /></div>
+          <div class="field"><label for="editReorder">Reorder level</label><input class="input" id="editReorder" type="number" min="0" step="1" /></div>
+        </div>
+        <div class="callout callout-info" style="margin-top:14px"><svg class="icon"><use href="#i-info"></use></svg><div>Changes are applied to this batch in every stock tracker. A quantity change is recorded in the stock ledger.</div></div>
+        <datalist id="editCompanyList"></datalist>
+        <datalist id="editSupplierList"></datalist>
+      </div>
+      <div class="modal-foot">
+        <span class="spacer muted" id="editChangeNote" style="font-size:12.5px"></span>
+        <button class="btn btn-outline" data-close>Cancel</button>
+        <button class="btn btn-primary" id="editSave"><svg class="icon"><use href="#i-check"></use></svg> Save changes</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="detailsModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel wide">
+      <div class="modal-head">
+        <div><h3 id="detailsTitle">Batch details</h3><div class="sub" id="detailsSubtitle">—</div></div>
+        <button class="modal-close" data-close aria-label="Close"><svg class="icon"><use href="#i-x"></use></svg></button>
+      </div>
+      <div class="modal-body" id="detailsBody"></div>
+      <div class="modal-foot">
+        <span class="spacer"></span>
+        <button class="btn btn-outline" data-close>Close</button>
+        <button class="btn btn-outline" id="detailsEditBtn"><svg class="icon"><use href="#i-edit"></use></svg> Edit</button>
+        <button class="btn btn-primary" id="detailsReturnBtn">Record return</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================ SETTINGS MODAL ============================ -->
+  <div class="modal" id="settingsModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel wide">
+      <div class="modal-head">
+        <div><h3>Expiry settings &amp; return policies</h3><div class="sub">Warning periods, default policy and per-company overrides</div></div>
+        <button class="modal-close" data-close aria-label="Close"><svg class="icon"><use href="#i-x"></use></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="split" style="grid-template-columns:1fr 1fr">
+          <div>
+            <h4 style="font-size:13px;margin-bottom:8px">Alert windows</h4>
+            <div class="toolbar-row">
+              <div class="field">
+                <label for="setWarnDays">Expiring-soon window (days)</label>
+                <input class="input" id="setWarnDays" type="number" min="1" max="730" />
+              </div>
+              <div class="field">
+                <label for="setHorizon">Forecast horizon (days)</label>
+                <input class="input" id="setHorizon" type="number" min="30" max="1095" />
+              </div>
+            </div>
+            <label class="check" style="margin-top:12px"><input type="checkbox" id="setDayFirst" /> Dates in imported files are day-first (DD/MM/YYYY)</label>
+            <div class="callout callout-info" style="margin-top:12px">
+              <svg class="icon"><use href="#i-info"></use></svg>
+              <div>Default policy applies to any company without its own rule. A company policy overrides the supplier policy, which overrides the default.</div>
+            </div>
+            <h4 style="font-size:13px;margin:18px 0 8px">Default return policy</h4>
+            <div class="toolbar-row">
+              <div class="field"><label for="setWindow">Window before expiry (days)</label><input class="input" id="setWindow" type="number" min="0" max="730" /></div>
+              <div class="field"><label for="setCredit">Credit % of cost</label><input class="input" id="setCredit" type="number" min="0" max="150" /></div>
+            </div>
+            <div class="toolbar-row" style="margin-top:10px">
+              <div class="field"><label for="setMaxPct">Max returnable % of batch</label><input class="input" id="setMaxPct" type="number" min="0" max="100" /></div>
+              <div class="field"><label for="setFee">Restocking fee %</label><input class="input" id="setFee" type="number" min="0" max="100" /></div>
+            </div>
+            <div class="toolbar-row" style="margin-top:10px">
+              <div class="field"><label for="setMinQty">Minimum quantity</label><input class="input" id="setMinQty" type="number" min="0" /></div>
+              <div class="field"><label for="setGrace">Expired grace (days)</label><input class="input" id="setGrace" type="number" min="0" max="365" /></div>
+            </div>
+            <label class="check" style="margin-top:12px"><input type="checkbox" id="setAllowExpired" /> Company accepts already-expired returns</label>
+          </div>
+          <div>
+            <div class="row" style="justify-content:space-between;margin-bottom:8px">
+              <h4 style="font-size:13px">Company &amp; supplier policies</h4>
+              <button class="btn btn-sm btn-outline" id="addPolicyBtn"><svg class="icon"><use href="#i-plus"></use></svg> Add policy</button>
+            </div>
+            <div id="policyList" style="display:flex;flex-direction:column;gap:8px;max-height:330px;overflow:auto"></div>
+            <div class="divider" style="margin:14px 0"></div>
+            <h4 style="font-size:13px;margin-bottom:6px">Data</h4>
+            <div class="muted" style="font-size:12px;line-height:1.6" id="settingsDataInfo"></div>
+            <div class="row" style="margin-top:10px">
+              <button class="btn btn-sm btn-outline" id="backupBtn"><svg class="icon"><use href="#i-save"></use></svg> Download backup</button>
+              <button class="btn btn-sm btn-ghost" id="resetSettingsBtn">Reset settings</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span class="spacer"></span>
+        <button class="btn btn-outline" data-close>Cancel</button>
+        <button class="btn btn-primary" id="settingsSave">Save settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================ POLICY MODAL ============================ -->
+  <div class="modal" id="policyModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div><h3 id="policyTitle">Return policy</h3><div class="sub">Applies to every batch from this company or supplier</div></div>
+        <button class="modal-close" data-close aria-label="Close"><svg class="icon"><use href="#i-x"></use></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="toolbar-row">
+          <div class="field">
+            <label for="policyScope">Applies to</label>
+            <select class="select" id="policyScope"><option value="company">Company / manufacturer</option><option value="supplier">Supplier / distributor</option></select>
+          </div>
+          <div class="field grow">
+            <label for="policyName">Name</label>
+            <input class="input" id="policyName" list="policyNameList" placeholder="e.g. GETZ PHARMA" />
+            <datalist id="policyNameList"></datalist>
+          </div>
+        </div>
+        <div class="toolbar-row" style="margin-top:10px">
+          <div class="field"><label for="polWindow">Window before expiry (days)</label><input class="input" id="polWindow" type="number" min="0" max="730" value="90" /></div>
+          <div class="field"><label for="polCredit">Credit % of cost</label><input class="input" id="polCredit" type="number" min="0" max="150" value="100" /></div>
+        </div>
+        <div class="toolbar-row" style="margin-top:10px">
+          <div class="field"><label for="polMax">Max returnable % of batch</label><input class="input" id="polMax" type="number" min="0" max="100" value="100" /></div>
+          <div class="field"><label for="polFee">Restocking fee %</label><input class="input" id="polFee" type="number" min="0" max="100" value="0" /></div>
+          <div class="field"><label for="polMin">Minimum quantity</label><input class="input" id="polMin" type="number" min="0" value="1" /></div>
+        </div>
+        <div class="toolbar-row" style="margin-top:10px">
+          <div class="field"><label for="polGrace">Expired grace (days)</label><input class="input" id="polGrace" type="number" min="0" max="365" value="0" /></div>
+          <div class="field grow"><label for="polNotes">Notes</label><input class="input" id="polNotes" type="text" placeholder="e.g. claims must be raised before the 25th" /></div>
+        </div>
+        <label class="check" style="margin-top:12px"><input type="checkbox" id="polAllowExpired" /> Accepts already-expired returns</label>
+      </div>
+      <div class="modal-foot">
+        <span class="spacer"></span>
+        <button class="btn btn-outline" data-close>Cancel</button>
+        <button class="btn btn-primary" id="policySave">Save policy</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/kp-core.js"></script>
+  <script src="assets/kp-store.js"></script>
+  <script src="assets/kp-ui.js"></script>
+  <script>
+    // Apps Script endpoint — same deployment the other suite pages use.
+    window.KP_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyhG3eRqjlxK7N-JHfAxDKM0z1OMnSPcyYJMz22ydVEF8RiTFA7PKqFaJYgcchPqagbFw/exec';
+  </script>
+  <script src="assets/expired-app.js"></script>
+</body>
+</html>
