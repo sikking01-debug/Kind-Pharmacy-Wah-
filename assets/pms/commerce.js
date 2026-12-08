@@ -354,6 +354,36 @@
   function round4(n) { return Math.round((n + Number.EPSILON) * 10000) / 10000; }
   function lineQty(l) { return K.num(l.quantity != null ? l.quantity : l.qty, 0); }   // accept either field name
 
+  /**
+   * Taxes on a supplier invoice (all optional):
+   *   taxes = { salesTax:{mode,value}, advanceTax:{mode,value}, withholdingTax:{mode,value,direction} }
+   *   mode: 'percent' (default) or 'amount' (a fixed Rs figure copied from the invoice)
+   * Sales tax is worked out on the items total. Advance tax and withholding tax are worked out on the
+   * items total PLUS sales tax (the usual gross-value basis) — type a fixed amount if an invoice differs.
+   * Sales tax and advance tax are added to the invoice. Withholding tax is added by default, or taken off
+   * the payment when direction is 'deduct'.
+   * Returns every amount plus the net effect on the invoice and the final invoice total.
+   */
+  function purchaseTaxes(subtotal, taxes) {
+    taxes = taxes || {};
+    subtotal = round2(K.num(subtotal, 0));
+    function amountOf(t, base) {
+      if (!t) return 0;
+      var v = K.num(t.value, 0);
+      if (!(v > 0)) return 0;
+      return round2(t.mode === 'amount' ? v : base * v / 100);
+    }
+    var sales = amountOf(taxes.salesTax, subtotal);
+    var advance = amountOf(taxes.advanceTax, subtotal + sales);
+    var wht = amountOf(taxes.withholdingTax, subtotal + sales);
+    var deducted = !!(taxes.withholdingTax && taxes.withholdingTax.direction === 'deduct');
+    var net = round2(sales + advance + (deducted ? -wht : wht));
+    return {
+      subtotal: subtotal, salesTax: sales, advanceTax: advance, withholdingTax: wht, withholdingDeducted: deducted,
+      net: net, total: round2(Math.max(0, subtotal + net))
+    };
+  }
+
   function createPurchase(payload) {
     var supplier = String(payload.supplier || '').trim();
     if (!supplier) return { ok: false, message: 'Choose a supplier' };
@@ -378,6 +408,18 @@
       if (byPack) { out.entryMode = 'pack'; out.entryQty = K.num(l.entryQty, 0); out.entryCost = round2(K.num(l.entryCost, 0)); }
       return out;
     });
+    // taxes (optional): the invoice total is the items total plus/minus the taxes
+    var subtotal = total;
+    var tx = purchaseTaxes(subtotal, payload.taxes);
+    total = tx.total;
+    var taxRecord = {};
+    ['salesTax', 'advanceTax', 'withholdingTax'].forEach(function (k) {
+      var t = (payload.taxes || {})[k];
+      if (t && tx[k] > 0) {
+        taxRecord[k] = { mode: t.mode === 'amount' ? 'amount' : 'percent', value: K.num(t.value, 0), amount: tx[k] };
+        if (k === 'withholdingTax') taxRecord[k].direction = tx.withholdingDeducted ? 'deduct' : 'add';
+      }
+    });
     var paid = Math.min(total, Math.max(0, K.num(payload.paidAmount, 0)));
     var purchase = {
       id: D.uid('pur'),
@@ -386,6 +428,9 @@
       supplier: supplier,
       company: String(payload.company || '').trim(),
       lines: prepared,
+      subtotal: subtotal,
+      taxes: taxRecord,
+      taxTotal: tx.net,
       total: total,
       paidAmount: paid,
       credited: 0,
@@ -620,6 +665,7 @@
     refundSale: refundSale,
     purchases: purchases,
     createPurchase: createPurchase,
+    purchaseTaxes: purchaseTaxes,
     payPurchase: payPurchase,
     metrics: metrics,
     salesInRange: salesInRange,
