@@ -126,7 +126,11 @@
         { key: 'date', label: 'Date', width: 12 },
         { key: 'invoiceNo', label: 'Invoice', width: 20 },
         { key: 'supplier', label: 'Supplier', width: 26 },
-        { key: 'total', label: 'Total', width: 12, type: 'number', value: function (p) { return D.round2(p.total); } },
+        { key: 'subtotal', label: 'Items total', width: 12, type: 'number', value: function (p) { return D.round2(p.subtotal != null ? p.subtotal : p.total); } },
+        { key: 'salesTax', label: 'Sales tax', width: 11, type: 'number', value: function (p) { return D.round2(p.taxes && p.taxes.salesTax ? p.taxes.salesTax.amount : 0); } },
+        { key: 'advanceTax', label: 'Advance tax', width: 11, type: 'number', value: function (p) { return D.round2(p.taxes && p.taxes.advanceTax ? p.taxes.advanceTax.amount : 0); } },
+        { key: 'withholdingTax', label: 'Withholding tax', width: 13, type: 'number', value: function (p) { var w = p.taxes && p.taxes.withholdingTax; return D.round2(w ? (w.direction === 'deduct' ? -w.amount : w.amount) : 0); } },
+        { key: 'total', label: 'Invoice total', width: 13, type: 'number', value: function (p) { return D.round2(p.total); } },
         { key: 'paidAmount', label: 'Paid', width: 12, type: 'number', value: function (p) { return D.round2(p.paidAmount); } },
         { key: 'balance', label: 'Balance', width: 12, type: 'number', value: function (p) { return balance(p); } },
         { key: 'lines', label: 'Items', width: 40, value: function (p) { return (p.lines || []).map(function (l) { return l.name + ' ×' + (l.entryMode === 'pack' ? K.fmtQty(l.entryQty) + ' pack' + (l.entryQty === 1 ? '' : 's') + ' (' + K.fmtQty(l.quantity) + ' units)' : K.fmtQty(l.quantity)); }).join(', '); } }
@@ -139,9 +143,17 @@
   /* ------------------------------------------------------------------ *
    * New purchase
    * ------------------------------------------------------------------ */
+  function taxField(id, label, extra) {
+    return '<div class="field"><label for="' + id + 'V">' + label + '</label>' +
+      '<div class="row" style="gap:6px"><input class="input" id="' + id + 'V" type="number" min="0" step="0.01" placeholder="0" style="flex:1;min-width:0">' +
+      '<select class="select" id="' + id + 'M" style="width:72px" aria-label="' + label + ' — percent or fixed amount"><option value="percent">%</option><option value="amount">Rs</option></select></div>' +
+      (extra || '') + '<div class="help" id="' + id + 'A"></div></div>';
+  }
+
   function openNew() {
     draft = {
       supplier: '', invoiceNo: '', date: D.today(), company: '', note: '', paidAmount: 0,
+      taxes: { salesTax: { mode: 'percent', value: 0 }, advanceTax: { mode: 'percent', value: 0 }, withholdingTax: { mode: 'percent', value: 0, direction: 'add' } },
       lines: [emptyLine()]
     };
     var el = document.createElement('div');
@@ -163,17 +175,23 @@
       '<div class="purchase-line" style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-soft);font-weight:750;border-bottom:1px solid var(--gray-200)">' +
       '<div>Medicine</div><div>Batch</div><div>Expiry</div><div>Qty</div><div>Buy as</div><div>Pack size</div><div>Cost *</div><div>Retail *</div><div></div></div>' +
       '<div id="pLines"></div>' +
-      '<div class="row" style="margin-top:8px"><button class="btn btn-sm btn-outline" id="pAddLine">' + S.icon('plus', 'icon-sm') + ' Add line</button>' +
-      '<span class="right"></span><div class="purchase-total"><span>Total</span><strong id="pTotal">' + S.money(0) + '</strong></div></div>' +
+      '<div class="row" style="margin-top:8px"><button class="btn btn-sm btn-outline" id="pAddLine">' + S.icon('plus', 'icon-sm') + ' Add line</button></div>' +
+      '<div class="form-section-title" style="margin-top:16px">Taxes <span class="muted" style="font-weight:400">(optional — leave empty if there are none)</span></div>' +
+      '<div class="form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
+      taxField('pTaxS', 'Sales tax') + taxField('pTaxA', 'Advance tax') +
+      taxField('pTaxW', 'Withholding tax', '<select class="select" id="pTaxWD" style="margin-top:6px" aria-label="Withholding tax direction"><option value="add">Added to the invoice</option><option value="deduct">Deducted from the payment</option></select>') +
+      '</div>' +
+      '<div class="help">Sales tax is worked out on the items total; advance tax and withholding tax on items total + sales tax. To match a supplier invoice exactly, choose <strong>Rs</strong> and type the amount printed on it.</div>' +
+      '<div class="purchase-total" style="flex-direction:column;align-items:flex-end;gap:3px"><div id="pBreakdown" class="muted" style="font-size:12px;text-align:right"></div>' +
+      '<div><span>Invoice total</span> <strong id="pTotal">' + S.money(0) + '</strong></div></div>' +
       '<div class="help" style="margin-top:2px">* Cost and Retail are <strong>per unit</strong> or <strong>per pack</strong> depending on “Buy as”. Pick <em>Packs</em> to enter how many packs you received and the price of one pack — the stock is added in units and the price per unit is worked out for you.</div>' +
-      '<datalist id="pMedList">' + D.catalog.all().slice(0, 1200).map(function (m) { return '<option value="' + S.esc(m.name) + '">'; }).join('') + '</datalist>' +
       '</div>' +
       '<div class="modal-foot"><button class="btn btn-outline" data-close>Cancel</button>' +
       '<button class="btn btn-primary" id="pSave">' + S.icon('check') + ' Save purchase</button></div></div>';
     document.body.appendChild(el);
     U.openModal(el);
     var $ = function (id) { return el.querySelector('#' + id); };
-    function destroy() { U.closeModal(el); setTimeout(function () { el.remove(); }, 50); }
+    function destroy() { U.closeModal(el); setTimeout(function () { el.remove(); }, 50); if (typeof panel !== 'undefined') panel.remove(); }
     el.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', destroy); });
 
     $('pSupplier').addEventListener('input', function () { draft.supplier = this.value; });
@@ -187,6 +205,85 @@
     $('pPaid').addEventListener('input', function () { draft.paidAmount = K.num(this.value, 0); });
     $('pNote').addEventListener('input', function () { draft.note = this.value; });
     $('pAddLine').addEventListener('click', function () { draft.lines.push(emptyLine()); renderLines(); });
+    /* ---- medicine search: looks through the WHOLE catalog (name, generic name, company) ---- */
+    var medIndex = D.catalog.all().map(function (m) {
+      return { m: m, name: String(m.name || '').toLowerCase(), hay: [m.name, m.genericName, m.manufacturer].join(' ').toLowerCase() };
+    });
+    var panel = document.createElement('div');
+    panel.className = 'med-suggest';
+    panel.setAttribute('role', 'listbox');
+    panel.hidden = true;
+    document.body.appendChild(panel);
+    var sg = { input: null, items: [], active: -1 };
+
+    function searchMeds(q) {
+      var tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
+      if (!tokens.length) return [];
+      var out = [];
+      medIndex.forEach(function (e) {
+        for (var i = 0; i < tokens.length; i++) if (e.hay.indexOf(tokens[i]) === -1) return;
+        var rank = e.name.indexOf(tokens[0]) === 0 ? 0 : (e.name.indexOf(' ' + tokens[0]) !== -1 ? 1 : (e.name.indexOf(tokens[0]) !== -1 ? 2 : 3));
+        out.push({ e: e, rank: rank });
+      });
+      out.sort(function (a, b) { return a.rank - b.rank || a.e.name.length - b.e.name.length || (a.e.name < b.e.name ? -1 : 1); });
+      return out.slice(0, 14).map(function (x) { return x.e.m; });
+    }
+    function closeSuggest() { panel.hidden = true; sg.input = null; sg.items = []; sg.active = -1; }
+    function paintSuggest() {
+      panel.innerHTML = sg.items.length ? sg.items.map(function (m, i) {
+        var sub = [m.manufacturer, m.packSize > 1 ? 'pack of ' + m.packSize : '', 'stock ' + S.qty(m.stockSellable || 0), m.retail ? S.money(m.retail) : ''].filter(Boolean).join(' · ');
+        return '<div class="med-suggest-item' + (i === sg.active ? ' active' : '') + '" role="option" data-i="' + i + '"><div class="n">' + S.esc(m.name) + '</div><div class="s">' + S.esc(sub) + '</div></div>';
+      }).join('') : '<div class="med-suggest-empty">No medicine matches “' + S.esc(sg.input ? sg.input.value : '') + '” — it will be added as a <strong>new medicine</strong>.</div>';
+      var act = panel.querySelector('.active'); if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
+    }
+    function placeSuggest() {
+      var r = sg.input.getBoundingClientRect();
+      var h = Math.min(280, panel.scrollHeight || 120);
+      panel.style.left = Math.max(8, r.left) + 'px';
+      panel.style.width = Math.max(r.width, 340) + 'px';
+      panel.style.top = (r.bottom + h + 12 > window.innerHeight && r.top > h + 12 ? r.top - h - 4 : r.bottom + 3) + 'px';
+    }
+    function openSuggest(inp) {
+      var q = inp.value.trim();
+      if (!q) { closeSuggest(); return; }
+      sg.input = inp; sg.items = searchMeds(q); sg.active = sg.items.length ? 0 : -1;
+      panel.hidden = false; paintSuggest(); placeSuggest();
+    }
+    function pickSuggest(m) {
+      var inp = sg.input;
+      if (!inp) return;
+      inp.value = m.name;
+      onField(inp);                                   // fills pack size, cost and retail from the catalog
+      closeSuggest();
+      var row = inp.closest('.purchase-line'), next = row && row.querySelector('[data-f="batch"]');
+      if (next) next.focus();
+    }
+    panel.addEventListener('mousedown', function (e) {
+      e.preventDefault();                             // keep the focus in the input
+      var it = e.target.closest('.med-suggest-item');
+      if (it) pickSuggest(sg.items[+it.dataset.i]);
+    });
+    function onSuggestKey(e) {
+      if (panel.hidden || !sg.items.length) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); sg.active = (sg.active + 1) % sg.items.length; paintSuggest(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); sg.active = (sg.active - 1 + sg.items.length) % sg.items.length; paintSuggest(); }
+      else if (e.key === 'Enter' && sg.active >= 0) { e.preventDefault(); pickSuggest(sg.items[sg.active]); }
+      else if (e.key === 'Escape') { e.stopPropagation(); closeSuggest(); }
+    }
+    el.addEventListener('scroll', closeSuggest, true);
+    window.addEventListener('resize', closeSuggest);
+
+    function readTaxes() {
+      draft.taxes = {
+        salesTax: { mode: $('pTaxSM').value, value: K.num($('pTaxSV').value, 0) },
+        advanceTax: { mode: $('pTaxAM').value, value: K.num($('pTaxAV').value, 0) },
+        withholdingTax: { mode: $('pTaxWM').value, value: K.num($('pTaxWV').value, 0), direction: $('pTaxWD').value }
+      };
+    }
+    ['pTaxSV', 'pTaxSM', 'pTaxAV', 'pTaxAM', 'pTaxWV', 'pTaxWM', 'pTaxWD'].forEach(function (id) {
+      $(id).addEventListener(/V$/.test(id) ? 'input' : 'change', function () { readTaxes(); updateTotal(); });
+    });
+
 
     /* ---- the maths of one line: shown in whatever the user chose to buy in (units or packs) ---- */
     function round4(n) { return Math.round((n + Number.EPSILON) * 10000) / 10000; }
@@ -270,7 +367,7 @@
       host.innerHTML = draft.lines.map(function (l, i) {
         var unitWord = l.mode === 'pack' ? 'pack' : 'unit';
         return '<div class="purchase-line" data-line="' + i + '">' +
-          '<div class="field pl-name"><input class="input" list="pMedList" data-f="name" data-i="' + i + '" value="' + S.esc(l.name) + '" placeholder="Medicine name"></div>' +
+          '<div class="field pl-name"><input class="input" data-f="name" data-i="' + i + '" value="' + S.esc(l.name) + '" placeholder="Search medicine name…" autocomplete="off"></div>' +
           '<div class="field"><input class="input" data-f="batch" data-i="' + i + '" value="' + S.esc(l.batch) + '" placeholder="Batch" maxlength="40"></div>' +
           '<div class="field"><input class="input" type="date" data-f="expiry" data-i="' + i + '" value="' + (l.expiry || '') + '"></div>' +
           '<div class="field"><input class="input" type="number" min="1" step="1" data-f="qty" data-i="' + i + '" value="' + l.qty + '" aria-label="Quantity"></div>' +
@@ -285,6 +382,12 @@
       host.querySelectorAll('[data-f]').forEach(function (inp) {
         inp.addEventListener(inp.tagName === 'SELECT' ? 'change' : 'input', function () { onField(inp); });
       });
+      host.querySelectorAll('[data-f="name"]').forEach(function (inp) {
+        inp.addEventListener('input', function () { openSuggest(inp); });
+        inp.addEventListener('focus', function () { if (inp.value.trim()) openSuggest(inp); });
+        inp.addEventListener('keydown', onSuggestKey);
+        inp.addEventListener('blur', function () { setTimeout(closeSuggest, 160); });
+      });
       host.querySelectorAll('[data-rm]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           if (draft.lines.length === 1) { draft.lines = [emptyLine()]; }
@@ -296,8 +399,20 @@
       updateTotal();
     }
     function updateTotal() {
-      var total = draft.lines.reduce(function (n, l) { return n + K.num(l.qty, 0) * K.num(l.cost, 0); }, 0);
-      $('pTotal').textContent = S.money(total);
+      var sub = draft.lines.reduce(function (n, l) { return n + K.num(l.qty, 0) * K.num(l.cost, 0); }, 0);
+      var tx = C.purchaseTaxes(sub, draft.taxes);
+      $('pTotal').textContent = S.money(tx.total);
+      var parts = [];
+      if (tx.salesTax || tx.advanceTax || tx.withholdingTax) {
+        parts.push('Items ' + S.money(tx.subtotal));
+        if (tx.salesTax) parts.push('Sales tax +' + S.money(tx.salesTax));
+        if (tx.advanceTax) parts.push('Advance tax +' + S.money(tx.advanceTax));
+        if (tx.withholdingTax) parts.push('Withholding tax ' + (tx.withholdingDeducted ? '−' : '+') + S.money(tx.withholdingTax));
+      }
+      $('pBreakdown').textContent = parts.join('  ·  ');
+      $('pTaxSA').textContent = tx.salesTax ? '= ' + S.money(tx.salesTax) : '';
+      $('pTaxAA').textContent = tx.advanceTax ? '= ' + S.money(tx.advanceTax) : '';
+      $('pTaxWA').textContent = tx.withholdingTax ? '= ' + (tx.withholdingDeducted ? '−' : '') + S.money(tx.withholdingTax) : '';
     }
     renderLines();
 
@@ -308,6 +423,7 @@
       draft.company = $('pCompany').value.trim();
       draft.note = $('pNote').value.trim();
       draft.paidAmount = K.num($('pPaid').value, 0);
+      readTaxes();
       if (!draft.supplier) { U.toast('Supplier is required', { type: 'error' }); return; }
       if (!draft.invoiceNo) { U.toast('Supplier invoice number is required', { type: 'error' }); return; }
       var bad = draft.lines.filter(function (l) { return l.name && l.qty > 0 && !l.expiry; });
@@ -332,11 +448,11 @@
       });
       var res = C.createPurchase({
         supplier: draft.supplier, invoiceNo: draft.invoiceNo, date: draft.date,
-        company: draft.company, note: draft.note, paidAmount: draft.paidAmount, lines: lines
+        company: draft.company, note: draft.note, paidAmount: draft.paidAmount, taxes: draft.taxes, lines: lines
       });
       if (!res.ok) { U.toast('Purchase failed', { type: 'error', message: res.message }); return; }
       destroy();
-      U.toast('Purchase received', { type: 'success', message: res.purchase.invoiceNo + ' · ' + S.money(res.purchase.total) });
+      U.toast('Purchase received', { type: 'success', message: res.purchase.invoiceNo + ' · ' + S.money(res.purchase.total) + (res.purchase.taxTotal ? ' (incl. taxes)' : '') });
       if (viewRef) render(viewRef);
       saveToSheets(res.purchase);
     });
@@ -357,6 +473,23 @@
   /* ------------------------------------------------------------------ *
    * Detail + payment
    * ------------------------------------------------------------------ */
+  /** items total + each tax + invoice total (only shown when the invoice has taxes) */
+  function taxSummary(p) {
+    var t = p.taxes || {};
+    if (!t.salesTax && !t.advanceTax && !t.withholdingTax) return '';
+    var sub = p.subtotal != null ? p.subtotal : (p.lines || []).reduce(function (n, l) { return n + K.num(l.total != null ? l.total : K.num(l.quantity, 0) * K.num(l.cost, 0), 0); }, 0);
+    function row(label, tax, sign) {
+      if (!tax) return '';
+      return '<div>' + label + (tax.mode === 'percent' ? ' (' + S.qty(tax.value) + '%)' : '') + ' <strong>' + sign + S.money(tax.amount) + '</strong></div>';
+    }
+    var wht = t.withholdingTax;
+    return '<div style="margin-top:10px;display:grid;gap:3px;justify-items:end;font-size:13px">' +
+      '<div>Items total <strong>' + S.money(sub) + '</strong></div>' +
+      row('Sales tax', t.salesTax, '+') + row('Advance tax', t.advanceTax, '+') +
+      (wht ? row('Withholding tax' + (wht.direction === 'deduct' ? ' (deducted)' : ''), wht, wht.direction === 'deduct' ? '−' : '+') : '') +
+      '<div style="font-size:15px;margin-top:2px">Invoice total <strong>' + S.money(p.total) + '</strong></div></div>';
+  }
+
   function openDetail(id, view) {
     var p = C.purchases().filter(function (x) { return String(x.id) === String(id); })[0];
     if (!p) return;
@@ -379,6 +512,7 @@
           '<td class="num" data-label="Cost">' + S.money(l.cost) + (l.entryMode === 'pack' ? '<div class="sub">' + S.money(l.entryCost) + ' per pack</div>' : '') + '</td>' +
           '<td class="num" data-label="Total">' + S.money(l.total != null ? l.total : K.num(l.quantity, 0) * K.num(l.cost, 0)) + '</td></tr>';
       }).join('') + '</tbody></table></div>' +
+      taxSummary(p) +
       (p.note ? '<div class="help" style="margin-top:8px">' + S.esc(p.note) + '</div>' : '') +
       '</div>' +
       '<div class="modal-foot"><button class="btn btn-outline" data-close>Close</button>' +
